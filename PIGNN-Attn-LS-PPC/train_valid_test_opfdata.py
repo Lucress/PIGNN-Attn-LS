@@ -47,7 +47,7 @@ from train_valid_test_gridfm import Tee, angle_diff
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--model", choices=("gridfm", "gridsfm", "lumina"), required=True)
+    p.add_argument("--model", choices=("gridfm", "gridsfm", "lumina", "dc3"), required=True)
     p.add_argument("--case_name", type=str, default="pglib_opf_case14_ieee")
     p.add_argument("--opfdata_root", type=str, required=True)
     p.add_argument("--num_groups", type=int, default=1)
@@ -100,12 +100,36 @@ def parse_args():
     p.add_argument("--dispatch_weight", type=float, default=0.0)
     p.add_argument("--gen_head_weight", type=float, default=0.0)
 
-    # GridFM architecture (it has no OPFData-native path)
+    # pin_known is intentionally not passed to the OPF model (see build_model).
+    # Kept here so old sbatch scripts don't error; the flag is silently ignored.
+    p.add_argument("--pin_known", action="store_true",
+                   help="[IGNORED for OPF] pin_known freezes PV bus voltages which are "
+                        "decision variables in OPF — it is correct only for PF tasks.")
+
+    # Fix 2: explicit KCL balance loss (additive on top of shared MSE+phys)
+    p.add_argument("--kcl_weight", type=float, default=0.0,
+                   help="Weight for explicit KCL power-balance residual loss. "
+                        "0 (default) = disabled (backward-compatible). "
+                        "Recommended starting value: 0.1")
+
+    # Fix 4: degree-weighted skip connection in GridFM mirror for radial buses
+    p.add_argument("--radial_skip", action="store_true",
+                   help="GridFM mirror: add bypass from raw bus features to output "
+                        "head, weighted by 1/(degree+1). Fixes gradient-null radial buses. "
+                        "Requires retraining from scratch.")
+
+    # GridFM architecture (mirror/graphkit)
     p.add_argument("--hidden_size", type=int, default=48)
     p.add_argument("--num_layers", type=int, default=12)
     p.add_argument("--n_heads", type=int, default=8)
     p.add_argument("--zero_init_head", action="store_true")
     p.add_argument("--feature_transform", type=str, default="signed_log")
+
+    # DC3 architecture
+    p.add_argument("--dc3_hidden", type=int, default=512,
+                   help="Hidden dim for DC3Net MLP (default 512 ≈ 6M params for case118).")
+    p.add_argument("--dc3_layers", type=int, default=6,
+                   help="Number of MLP layers in DC3Net.")
     return p.parse_args()
 
 
@@ -134,6 +158,8 @@ def lumina_bus_features(bus_x: torch.Tensor) -> torch.Tensor:
 
 
 def build_model(args, device, sample_batch):
+    if args.model == "dc3":
+        return build_dc3_model(args, device, sample_batch)
     if args.model == "lumina":
         from lumina_inference.model.hetero_model import HGT
         cfg = json.load(open(args.model_config))
@@ -181,9 +207,33 @@ def build_model(args, device, sample_batch):
         hidden_size=args.hidden_size, heads=args.n_heads,
         num_layers=args.num_layers, zero_init_head=args.zero_init_head,
         out_bus_dim=(6 if args.loss == "native" else 2),
-        vmin=vmin, vmax=vmax).to(device)
+        vmin=vmin, vmax=vmax,
+        pin_known=False,  # OPF: PV voltages are decision variables — never pin them
+        radial_skip=getattr(args, "radial_skip", False),
+    ).to(device)
     model.train()
     return model
+
+
+def _ensure_dc3_on_path():
+    import sys, os as _os
+    dc3_dir = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "models", "dc3")
+    if dc3_dir not in sys.path:
+        sys.path.insert(0, dc3_dir)
+
+
+def build_dc3_model(args, device, sample_batch):
+    """Build DC3Net from a sample batch."""
+    _ensure_dc3_on_path()
+    from dc3_model import build_dc3
+    # sizes[0] is the per-scenario bus count (e.g. 118), not the batched total
+    n_bus = int(sample_batch["sizes"][0])
+    vmin = float(sample_batch["Bus_vmin"].min())
+    vmax = float(sample_batch["Bus_vmax"].max())
+    hidden_dim = getattr(args, "dc3_hidden", 512)
+    n_layers = getattr(args, "dc3_layers", 6)
+    return build_dc3(n_bus=n_bus, in_dim=22, hidden_dim=hidden_dim,
+                     n_layers=n_layers, vmin=vmin, vmax=vmax).to(device)
 
 
 def forward(model, args, batch, device, want_gen=False, ctx=None):
@@ -192,6 +242,15 @@ def forward(model, args, batch, device, want_gen=False, ctx=None):
     When `ctx` is a dict it is populated with the model-specific raw outputs
     that the native losses need; the shared loss ignores it.
     """
+    if args.model == "dc3":
+        _ensure_dc3_on_path()
+        from dc3_model import to_dc3_inputs
+        x_dict, ei, _ = to_gridfm_inputs(batch, device, args.feature_transform)
+        n_bus = int(batch["sizes"][0])  # buses per scenario (e.g. 118), not batched total
+        x_flat = to_dc3_inputs(x_dict, ei, n_bus)  # (B, n_bus*22)
+        V = model(x_flat)                           # (1, B*n_bus, 2)
+        return V, None, None
+
     if args.model == "gridfm" and getattr(args, "gridfm_impl", "mirror") == "graphkit":
         from gridfm_graphkit_adapter import forward_graphkit
         V, gp, gb, pred6 = forward_graphkit(
@@ -357,6 +416,20 @@ def run():
                                         nctx["gen_bus_cpu"], device)
                     if args.native_physics_weight > 0.0:
                         loss = loss + args.native_physics_weight * phys
+                # Fix 2: explicit KCL balance residual (OPFData bus_type: 1=PQ, 2=PV, 3=ref)
+                if getattr(args, "kcl_weight", 0.0) > 0.0 and Y is not None:
+                    from train_valid_test_gridfm import ppc_physics_loss
+                    bt = bd["bus_type"]  # (1, N) int, OPFData convention
+                    # ppc_physics_loss expects ref=1, PV=2; OPFData has ref=3 → remap
+                    bt_ppc = bt.clone()
+                    bt_ppc[bt == 3] = 1
+                    bt_ppc[bt == 1] = 3
+                    V_c = V.squeeze(0)  # (N, 2)
+                    Vm = V_c[:, 0]; Va = V_c[:, 1]
+                    V_complex = Vm * torch.exp(1j * Va.to(torch.complex64 if Vm.dtype == torch.float32
+                                                           else torch.complex128))
+                    kcl = ppc_physics_loss(Y, V, S_load, bt_ppc, form=args.physics_loss_form)
+                    loss = loss + args.kcl_weight * kcl
                 if args.dispatch_weight > 0.0 or args.gen_head_weight > 0.0:
                     tgt = target_dispatch(bd, space, device)
                     if tgt is not None:

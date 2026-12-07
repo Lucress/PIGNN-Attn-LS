@@ -1,8 +1,5 @@
 # ---------------------------------------------------------------------------
 # Vendored / cloned third-party repositories
-# Each of these is a separate upstream project cloned into this working tree.
-# They are NOT part of this repo; clone them with the commands in
-# PIGNN-Attn-LS-PPC/GRIDFM_GRIDSFM_WINDOWS_GPU_RUN.md
 # ---------------------------------------------------------------------------
 /CGMES_to_PandaPower/
 /CGMES_to_PandaPower2/
@@ -29,11 +26,10 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 venv/
-# MS Office lock files
 ~$*
 
 # ---------------------------------------------------------------------------
-# Generated datasets and model weights (too large for git)
+# Large binaries and generated files (too large for git)
 # ---------------------------------------------------------------------------
 *.parquet
 *.pt
@@ -46,45 +42,15 @@ venv/
 /data/
 /output/
 /tmp/
-/PIGNN-Attn-LS-PPC/tmp/
-/PIGNN-Attn-LS-PPC/output/
-# exclude the contents (not the directory itself) so the negation below applies
-/ScenarioSynthesis_PPC/out/*
-# ...but keep the inspection helpers that live next to the generated parquet
-!/ScenarioSynthesis_PPC/out/*.py
-/PIGNN-Attn-LS-PPC/results/ckpt/
-# Downloaded CGMES grid models and their debug dumps (tens of MB each; the
-# ENTSO-E RealGridTest EQ profile alone is 64 MB, past GitHub's 50 MB warning)
-/ScenarioSynthesis_PPC/CGMES/
-/ScenarioSynthesis_PPC/CGMES_LVN_Debug/
-# ...but keep the scripts that read them
-!/ScenarioSynthesis_PPC/CGMES/**/*.py
-!/ScenarioSynthesis_PPC/CGMES_LVN_Debug/**/*.py
 
 # ---------------------------------------------------------------------------
-# Run artifacts: Slurm output, training logs, per-run metric dumps
+# Run artifacts
 # ---------------------------------------------------------------------------
 *.out
 *.err
 *.log
 *_training_log.txt
 terminal_log_capture*.txt
-# per-run directories created under sbatch/ by the dispatch scripts
-/PIGNN-Attn-LS-PPC/sbatch/*/
-/ScenarioSynthesis_PPC/sbatch/*/
-/sbatch/*/
-# sbatch/previous/ holds hand-written job scripts, not run output
-!/sbatch/previous/
-/PIGNN-Attn-LS-PPC/results/logs/
-/PIGNN-Attn-LS-PPC/results/plots/
-
-# ---------------------------------------------------------------------------
-# Slurm / SSH job and dispatch scripts. These are machine- and run-specific
-# (node names, partitions, absolute paths, timestamps) and are regenerated per
-# experiment, so they are not worth versioning. The handful committed before
-# this rule stay tracked; git only skips new ones. Use `git add -f` to
-# deliberately version a particular script.
-# ---------------------------------------------------------------------------
 *.sh
 
 # ---------------------------------------------------------------------------
@@ -110,3 +76,21 @@ terminal_log_capture*.txt
 *.out.ps
 *.synctex.gz
 *.toc
+
+# ---------------------------------------------------------------------------
+# All sbatch directories — local only
+# ---------------------------------------------------------------------------
+/sbatch/
+/ScenarioSynthesis/sbatch/
+/ScenarioSynthesis_IEEE/sbatch/
+/ScenarioSynthesis_PPC/sbatch/
+
+# ScenarioSynthesis generated outputs
+/ScenarioSynthesis_PPC/out/*
+!/ScenarioSynthesis_PPC/out/*.py
+/ScenarioSynthesis_PPC/CGMES/
+/ScenarioSynthesis_PPC/CGMES_LVN_Debug/
+!/ScenarioSynthesis_PPC/CGMES/**/*.py
+!/ScenarioSynthesis_PPC/CGMES_LVN_Debug/**/*.py
+
+CLAUDE_CHECKPOINT.md
