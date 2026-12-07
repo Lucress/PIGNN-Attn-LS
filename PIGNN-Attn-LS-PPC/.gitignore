@@ -74,3 +74,4 @@ paper/latex/*.pdf
 /paper/experiments_log.md
 /models/gridfm/README.md
 /models/pignn/README.md
+/paper/references/*.bib
