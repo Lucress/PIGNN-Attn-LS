@@ -1,0 +1,205 @@
+{
+ "groups": {
+  "always at Pmax": [
+   10,
+   26,
+   31,
+   46,
+   49,
+   54,
+   59,
+   61,
+   80,
+   100
+  ],
+  "always at zero": [
+   12,
+   65,
+   87,
+   111
+  ],
+  "adjustable": [
+   25,
+   66,
+   69,
+   89,
+   103
+  ]
+ },
+ "per_generator": {
+  "10": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "12": {
+   "group": "always at zero",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at zero": 1.0
+   },
+   "root_split": null
+  },
+  "25": {
+   "group": "adjustable",
+   "leaves": 16,
+   "test_accuracy": 0.8866666666666667,
+   "share_train": {
+    "at zero": 0.12051851851851852,
+    "between": 0.8794814814814815
+   },
+   "root_split": "load at bus 59 <= 2.560 pu"
+  },
+  "26": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "31": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "46": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "49": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "54": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "59": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "61": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "65": {
+   "group": "always at zero",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at zero": 1.0
+   },
+   "root_split": null
+  },
+  "66": {
+   "group": "adjustable",
+   "leaves": 16,
+   "test_accuracy": 0.9386666666666666,
+   "share_train": {
+    "at zero": 0.938962962962963,
+    "between": 0.061037037037037035
+   },
+   "root_split": "load at bus 59 <= 3.102 pu"
+  },
+  "69": {
+   "group": "adjustable",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "between": 1.0
+   },
+   "root_split": null
+  },
+  "80": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "87": {
+   "group": "always at zero",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at zero": 1.0
+   },
+   "root_split": null
+  },
+  "89": {
+   "group": "adjustable",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "between": 1.0
+   },
+   "root_split": null
+  },
+  "100": {
+   "group": "always at Pmax",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at Pmax": 1.0
+   },
+   "root_split": null
+  },
+  "103": {
+   "group": "adjustable",
+   "leaves": 5,
+   "test_accuracy": 0.9986666666666667,
+   "share_train": {
+    "at zero": 0.00044444444444444447,
+    "between": 0.9995555555555555
+   },
+   "root_split": "load at bus 47 <= 0.272 pu"
+  },
+  "111": {
+   "group": "always at zero",
+   "leaves": 1,
+   "test_accuracy": 1.0,
+   "share_train": {
+    "at zero": 1.0
+   },
+   "root_split": null
+  }
+ }
+}
